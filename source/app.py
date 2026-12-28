@@ -173,7 +173,7 @@ def webhook():
             "delivery_id": delivery_id
         }), 200
     
-    except requests.exceptions.RequestException as e:
+    except Exception as e:
         app.logger.error(f"Failed to forward to Apprise: {e}")
         return jsonify({"error": "Failed to forward notification"}), 502
 

@@ -35,7 +35,7 @@ jobs:
       
       - name: Run tests
         run: |
-          pytest tests/test_app.py -v
+          pytest
 
   docker:
     needs: test

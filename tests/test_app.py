@@ -7,9 +7,16 @@ import pytest
 import json
 import hmac
 import hashlib
+import os
+import sys
 from unittest.mock import patch, Mock
-from app import app, verify_signature, verify_authorization, format_notification
 
+# Add source directory to path to import the script
+# We use the absolute path to ensure it works regardless of where pytest is run
+source_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '../source'))
+sys.path.append(source_path)
+
+from app import app, verify_signature, verify_authorization, format_notification
 
 @pytest.fixture
 def client():
@@ -197,10 +204,12 @@ class TestFormatNotification:
         assert "testuser triggered unknown_event event" in result
 
     def test_format_notification_with_error(self):
-        """Test that formatting handles errors gracefully."""
+        """Test that formatting handles missing fields gracefully."""
         event_data = {}  # Missing required fields
         result = format_notification("push", event_data)
-        assert "Webhook event: push" in result
+        # Should use defaults for missing fields
+        assert "🔨 Push to Unknown" in result
+        assert "Unknown pushed 0 commit(s) to" in result
 
 
 class TestWebhookEndpoint:
