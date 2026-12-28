@@ -22,7 +22,11 @@
       "matchPackageNames": [
         "Flask",
         "requests",
-        "gunicorn"
+        "gunicorn",
+        "pytest",
+        "pytest-cov",
+        "pytest-mock",
+        "python"
       ]
     }
   ]
