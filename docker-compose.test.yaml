@@ -32,6 +32,8 @@ services:
       APPRISE_URL: "http://apprise:8000/notify"
       # Example ntfy URL - replace with your actual ntfy server and topic
       NTFY_URL: ${NTFY_URL}
+      WEBHOOK_SECRET: ${GITEA_WEBHOOK_SECRET}
+      AUTHORIZATION_HEADER: ${GITEA_AUTHORIZATION_HEADER}
       # NO WEBHOOK_SECRET - signature verification disabled
       # NO AUTHORIZATION_HEADER - auth disabled
       # Flask configuration
