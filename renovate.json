@@ -1,0 +1,29 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "packageRules": [
+    {
+      "automerge": true,
+      "platformAutomerge": true,
+      "matchUpdateTypes": ["major", "minor", "patch"],
+      "matchPackageNames": [
+        "docker/setup-qemu-action",
+        "docker/setup-buildx-action",
+        "docker/login-action",
+        "docker/build-push-action"
+      ]
+    },
+    {
+      "automerge": true,
+      "platformAutomerge": true,
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchPackageNames": [
+        "Flask",
+        "requests",
+        "gunicorn"
+      ]
+    }
+  ]
+}
