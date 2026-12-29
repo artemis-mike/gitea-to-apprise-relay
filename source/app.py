@@ -19,6 +19,59 @@ APPRISE_URL = os.getenv("APPRISE_URL")
 NTFY_URL = os.getenv("NTFY_URL")  # e.g., ntfys://<user>:<password>@<url>/<topic>
 WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET", "")  # Optional: Gitea webhook secret for validation
 AUTHORIZATION_HEADER = os.getenv("AUTHORIZATION_HEADER", "")  # Optional: Expected authorization header value
+DROP_EVENTS = os.getenv("DROP_EVENTS", "")  # Optional: Comma-separated list of events to drop (e.g., "push,issues:opened")
+
+def parse_drop_events(drop_events_str):
+    """
+    Parse DROP_EVENTS configuration into a set of tuples.
+    Format: "event_type" or "event_type:action"
+    Examples:
+      - "push" - drops all push events
+      - "issues:opened" - drops only issue opened events
+      - "push,issues:opened,pull_request:closed" - drops multiple specific events
+    """
+    if not drop_events_str:
+        return set()
+    
+    drop_set = set()
+    for item in drop_events_str.split(","):
+        item = item.strip()
+        if not item:
+            continue
+        
+        if ":" in item:
+            # Event type with specific action
+            parts = item.split(":", 1)
+            drop_set.add((parts[0].strip(), parts[1].strip()))
+        else:
+            # Event type only (drop all actions)
+            drop_set.add((item.strip(), None))
+    
+    return drop_set
+
+# Parse dropped events configuration
+DROPPED_EVENTS = parse_drop_events(DROP_EVENTS)
+
+def should_drop_event(event_type, event_data):
+    """
+    Check if an event should be dropped based on configuration.
+    Returns True if the event should be dropped, False otherwise.
+    """
+    if not DROPPED_EVENTS:
+        return False
+    
+    # Get the action from the event data if available
+    action = event_data.get("action", "")
+    
+    # Check if event type with specific action should be dropped
+    if action and (event_type, action) in DROPPED_EVENTS:
+        return True
+    
+    # Check if entire event type should be dropped
+    if (event_type, None) in DROPPED_EVENTS:
+        return True
+    
+    return False
 
 def verify_signature(payload, signature):
     """Verify HMAC signature from Gitea webhook."""
@@ -143,6 +196,19 @@ def webhook():
         app.logger.error(f"Failed to parse JSON: {e}")
         return jsonify({"error": "Invalid JSON"}), 400
     
+    # Check if event should be dropped
+    if should_drop_event(event_type, event_data):
+        action = event_data.get("action", "")
+        event_desc = f"{event_type}:{action}" if action else event_type
+        app.logger.info(f"Dropping event {event_desc} (delivery: {delivery_id})")
+        return jsonify({
+            "status": "dropped",
+            "event": event_type,
+            "action": action,
+            "delivery_id": delivery_id,
+            "reason": "Event configured to be dropped"
+        }), 200
+    
     # Format notification message
     message = format_notification(event_type, event_data)
     
@@ -195,7 +261,8 @@ def index():
             "apprise_url": bool(APPRISE_URL),
             "ntfy_url": bool(NTFY_URL),
             "webhook_secret": bool(WEBHOOK_SECRET),
-            "authorization": bool(AUTHORIZATION_HEADER)
+            "authorization": bool(AUTHORIZATION_HEADER),
+            "drop_events": DROP_EVENTS if DROP_EVENTS else None
         }
     }), 200
 

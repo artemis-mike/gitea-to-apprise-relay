@@ -85,6 +85,7 @@ A lightweight webhook relay service that receives webhook events from Gitea and 
 | `NTFY_URL` | Yes | Apprise-formatted notification URL (e.g., `ntfys://ntfy.sh/topic`) |
 | `WEBHOOK_SECRET` | No | Secret for HMAC signature verification (matches Gitea webhook secret) |
 | `AUTHORIZATION_HEADER` | No | Expected value for Authorization header (e.g., `Bearer token123`) |
+| `DROP_EVENTS` | No | Comma-separated list of events to drop (e.g., `push,issues:opened,pull_request:synchronize`) |
 | `PORT` | No | Port to listen on (default: 5000) |
 
 ### Apprise URL Formats
@@ -98,6 +99,37 @@ The `NTFY_URL` should be in Apprise's URL format. Examples:
 - **Telegram**: `tgram://bot_token/chat_id`
 
 See [Apprise documentation](https://github.com/caronc/apprise) for more URL formats.
+
+### Filtering Events
+
+You can configure which Gitea events to drop (not forward) using the `DROP_EVENTS` environment variable.
+
+**Format**: Comma-separated list of events in the format `event_type` or `event_type:action`
+
+**Examples**:
+- Drop all push events: `DROP_EVENTS=push`
+- Drop specific actions: `DROP_EVENTS=issues:opened,pull_request:synchronize`
+- Drop multiple event types: `DROP_EVENTS=push,create,delete`
+- Mix both formats: `DROP_EVENTS=push,issues:opened,pull_request:closed,release`
+
+**Common use cases**:
+```bash
+# Drop noisy events
+DROP_EVENTS="pull_request:synchronize,issues:edited"
+
+# Only get important events (drop everything else - configure Gitea to send only what you want)
+# Or drop specific noisy events:
+DROP_EVENTS="push,create,delete"
+
+# Drop specific issue actions
+DROP_EVENTS="issues:assigned,issues:labeled,issues:milestoned"
+```
+
+When an event is dropped:
+- It returns HTTP 200 with status "dropped"
+- The event is logged but not forwarded to Apprise
+- Gitea will show the webhook delivery as successful
+
 
 ## API Endpoints
 
